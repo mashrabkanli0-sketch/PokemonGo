@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PokéHub PRO - Tüm Pokémonlar & Evrim Zinciri</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Outfit', sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .glass { background: rgba(30, 41, 59, 0.72); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .silhouette { filter: brightness(0) invert(0.12); transition: filter 0.35s ease; }
+    .silhouette-reveal { filter: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .type-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 9999px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 glass border-b border-slate-700/60">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('pokedex')">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20">
+          <div class="w-4 h-4 rounded-full bg-white border-2 border-slate-900"></div>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-none tracking-tight">PokéHub <span class="text-rose-400">PRO</span></h1>
+          <span class="text-[10px] text-slate-400 font-medium uppercase tracking-widest" id="offline-status">Yerel Önbellek + PokéAPI</span>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800">
+        <button onclick="switchTab('pokedex')" data-tab="pokedex" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-rose-500 text-white">Pokédex</button>
+        <button onclick="switchTab('battle')" data-tab="battle" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">Savaş & Raid</button>
+        <button onclick="switchTab('calc')" data-tab="calc" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">Hesaplayıcılar</button>
+        <button onclick="switchTab('tracker')" data-tab="tracker" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">Takip & Çantam</button>
+        <button onclick="switchTab('games')" data-tab="games" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">Mini Oyunlar</button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="randomPokemonModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 transition" title="Rastgele Pokémon">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
+        </button>
+        <button onclick="toggleLang()" id="lang-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700 transition">TR</button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div class="flex md:hidden overflow-x-auto gap-1 px-4 pb-2 border-t border-slate-800/50 pt-2">
+      <button onclick="switchTab('pokedex')" data-tab="pokedex" class="nav-btn-mob whitespace-nowrap px-3 py-1 rounded-lg text-xs font-semibold bg-rose-500 text-white">Pokédex</button>
+      <button onclick="switchTab('battle')" data-tab="battle" class="nav-btn-mob whitespace-nowrap px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/50">Savaş</button>
+      <button onclick="switchTab('calc')" data-tab="calc" class="nav-btn-mob whitespace-nowrap px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/50">Hesap</button>
+      <button onclick="switchTab('tracker')" data-tab="tracker" class="nav-btn-mob whitespace-nowrap px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/50">Takip & Çanta</button>
+      <button onclick="switchTab('games')" data-tab="games" class="nav-btn-mob whitespace-nowrap px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/50">Oyunlar</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: POKÉDEX ==================== -->
+    <section id="tab-pokedex" class="tab-content space-y-6">
+
+      <!-- Pokémon of the Day -->
+      <div id="potd-banner" class="glass rounded-2xl p-5 border border-amber-500/30 bg-gradient-to-r from-slate-900 via-slate-800/80 to-amber-950/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-20 h-20 rounded-2xl bg-slate-900/80 border border-amber-500/40 flex items-center justify-center p-2 shadow-inner">
+            <img id="potd-img" src="" alt="POTD" class="w-full h-full object-contain drop-shadow-lg">
+          </div>
+          <div>
+            <span id="potd-badge" class="text-[11px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">Günün Pokémonu</span>
+            <h2 id="potd-name" class="text-2xl font-extrabold mt-1">Charizard</h2>
+            <p id="potd-sub" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+        <button onclick="openPotdModal()" id="potd-btn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/20">Detayları Gör</button>
+      </div>
+
+      <!-- Load All 1025 Pokémon Banner -->
+      <div class="glass rounded-xl p-4 border border-sky-500/30 bg-sky-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-sm text-sky-300">🌐 Tüm Pokémonlar (1025+ Tür + Evrim Zincirleri)</h3>
+          <p id="api-status-text" class="text-xs text-slate-400">Hızlı açılış için temel liste yüklü. Tek tıkla tüm Pokémonları ve evrimlerini (neye dönüştüğünü) çekip tarayıcıya kaydedebilirsin.</p>
+        </div>
+        <button id="load-all-btn" onclick="loadAllFromPokeAPI()" class="whitespace-nowrap px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-sky-500/20">
+          Tüm Pokémonları Yükle (1025)
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="glass rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="w-full sm:w-2/3">
+          <div class="flex justify-between text-xs font-bold mb-1.5">
+            <span id="progress-label">Pokédex İlerlemesi</span>
+            <span id="progress-text" class="text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="flex gap-3 text-xs font-semibold">
+          <span class="flex items-center gap-1 text-amber-400">✨ Shiny: <span id="stat-shiny">0</span></span>
+          <span class="flex items-center gap-1 text-orange-400">🍀 Lucky: <span id="stat-lucky">0</span></span>
+          <span class="flex items-center gap-1 text-sky-400">🎒 Çanta: <span id="stat-bag">0</span></span>
+        </div>
+      </div>
+
+      <!-- Filters & Search -->
+      <div class="glass rounded-xl p-4 flex flex-col md:flex-row gap-3">
+        <input type="text" id="search-input" oninput="resetAndRenderPokedex()" placeholder="Türkçe, İngilizce veya #ID ara..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-rose-500 transition">
+
+        <select id="filter-type" onchange="resetAndRenderPokedex()" class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-rose-500">
+          <option value="all">Tüm Türler</option>
+        </select>
+
+        <select id="filter-rarity" onchange="resetAndRenderPokedex()" class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-rose-500">
+          <option value="all">Tüm Nadirlikler</option>
+          <option value="legendary">Efsanevi (Legendary)</option>
+          <option value="mythical">Mitik (Mythical)</option>
+          <option value="baby">Bebek (Baby)</option>
+          <option value="normal">Normal</option>
+        </select>
+
+        <select id="filter-form" onchange="resetAndRenderPokedex()" class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-rose-500">
+          <option value="all">Tüm Formlar</option>
+          <option value="base">Standart</option>
+          <option value="alola">Alola</option>
+          <option value="galar">Galar</option>
+          <option value="hisui">Hisui</option>
+          <option value="paldea">Paldea</option>
+          <option value="mega">Mega</option>
+          <option value="gmax">Gigantamax / Dynamax</option>
+        </select>
+
+        <button onclick="openCompareModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+          <span>⚖️</span> <span id="compare-btn-text">Karşılaştır</span>
+        </button>
+      </div>
+
+      <!-- Grid -->
+      <div id="pokedex-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+      <!-- Load More Button -->
+      <div class="text-center pt-2">
+        <button id="load-more-btn" onclick="loadMoreCards()" class="hidden px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold transition">Daha Fazla Göster</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BATTLE & RAID ==================== -->
+    <section id="tab-battle" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Team Builder -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold">Takım Kurucu (3 veya 6)</h2>
+              <p class="text-xs text-slate-400">Takımının zayıf olduğu türleri ve boşlukları anında gör.</p>
+            </div>
+            <button onclick="clearTeam()" class="text-xs text-rose-400 hover:underline">Temizle</button>
+          </div>
+
+          <div class="flex gap-2">
+            <select id="team-select" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm"></select>
+            <button onclick="addToTeam()" class="px-4 py-2 bg-rose-500 hover:bg-rose-400 rounded-xl text-sm font-bold transition">+ Ekle</button>
+          </div>
+
+          <div id="team-slots" class="grid grid-cols-3 gap-2"></div>
+
+          <div id="team-analysis" class="bg-slate-900/80 rounded-xl p-4 border border-slate-800 space-y-2">
+            <h3 class="text-xs font-bold uppercase text-slate-400">Zayıflık & Boşluk Analizi</h3>
+            <div id="team-weaknesses" class="flex flex-wrap gap-1.5 text-xs">Takıma Pokémon ekleyin...</div>
+          </div>
+
+          <button onclick="downloadTeamCard()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:opacity-90 font-bold text-sm transition flex items-center justify-center gap-2">
+            📸 Takımı Paylaşım Kartı Olarak İndir (PNG)
+          </button>
+        </div>
+
+        <!-- Counter Finder -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-xl font-bold">Karşı Pokémon Önerisi</h2>
+            <p class="text-xs text-slate-400">Rakip türünü seç, en iyi karşı Pokémonları listelesin.</p>
+          </div>
+
+          <select id="counter-type-select" onchange="findCounters()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-semibold"></select>
+
+          <div id="counter-results" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Current Raid Bosses -->
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-xl font-bold">🔥 Raid Boss Rehberi</h2>
+          <p class="text-xs text-slate-400">Öne çıkan Raid bosslarına karşı en yüksek hasar veren Pokémonlar ve varsa çantandaki eşleşmeler.</p>
+        </div>
+        <div id="raid-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CALCULATORS ==================== -->
+    <section id="tab-calc" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- CP / IV Calculator -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h2 class="text-lg font-bold flex items-center gap-2"><span>🧮</span> CP ve IV Tahmin Hesaplayıcı</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Pokémon Seç</label>
+              <select id="iv-poke" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">CP Değeri</label>
+              <input type="number" id="iv-cp" value="2500" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">HP Değeri</label>
+              <input type="number" id="iv-hp" value="150" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Güçlendirme Tozu</label>
+              <select id="iv-dust" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                <option value="20">2500 (Seviye ~20)</option>
+                <option value="25">4000 (Seviye ~25)</option>
+                <option value="30">5000 (Seviye ~30)</option>
+                <option value="35">8000 (Seviye ~35)</option>
+                <option value="40">10000 (Seviye ~40)</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="calcIV()" class="w-full py-2 rounded-xl bg-rose-500 hover:bg-rose-400 font-bold text-sm transition">IV Yüzdesini Tahmin Et</button>
+          <div id="iv-result" class="bg-slate-900/90 p-3 rounded-xl text-sm text-center border border-slate-800 hidden"></div>
+        </div>
+
+        <!-- Stardust & Candy Planner -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h2 class="text-lg font-bold flex items-center gap-2"><span>✨</span> Toz ve Şeker Planlayıcı</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Mevcut Seviye</label>
+              <input type="number" id="lvl-start" min="1" max="50" value="20" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Hedef Seviye</label>
+              <input type="number" id="lvl-end" min="1" max="50" value="40" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+          </div>
+          <button onclick="calcDust()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Gereken Kaynağı Hesapla</button>
+          <div id="dust-result" class="bg-slate-900/90 p-3 rounded-xl text-sm text-center border border-slate-800 hidden"></div>
+        </div>
+
+        <!-- Evolution Budget -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h2 class="text-lg font-bold flex items-center gap-2"><span>🧬</span> Evrim Bütçesi</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Elindeki Şeker</label>
+              <input type="number" id="evo-candy" value="350" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Evrim Maliyeti</label>
+              <select id="evo-cost" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                <option value="12">12 Şeker (Pidgey vb.)</option>
+                <option value="25">25 Şeker</option>
+                <option value="50" selected>50 Şeker</option>
+                <option value="100">100 Şeker</option>
+                <option value="400">400 Şeker (Magikarp vb.)</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="calcEvo()" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Hesapla</button>
+          <div id="evo-result" class="bg-slate-900/90 p-3 rounded-xl text-sm text-center border border-slate-800 hidden"></div>
+        </div>
+
+        <!-- Buddy Walking -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h2 class="text-lg font-bold flex items-center gap-2"><span>👟</span> Yürüyüş Arkadaşı (Buddy) Hesabı</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Planlanan Mesafe (km)</label>
+              <input type="number" id="buddy-km" value="25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Şeker Başına KM</label>
+              <select id="buddy-rate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+                <option value="1">1 km</option>
+                <option value="3">3 km</option>
+                <option value="5" selected>5 km</option>
+                <option value="20">20 km (Efsanevi)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input type="checkbox" id="buddy-poffin" class="rounded bg-slate-900 border-slate-700">
+            <label for="buddy-poffin">Heyecanlı / Poffin aktif (Yarı mesafe!)</label>
+          </div>
+          <button onclick="calcBuddy()" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">Kazanılacak Şekeri Göster</button>
+          <div id="buddy-result" class="bg-slate-900/90 p-3 rounded-xl text-sm text-center border border-slate-800 hidden"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TRACKER & BAG ANALYZER ==================== -->
+    <section id="tab-tracker" class="tab-content hidden space-y-6">
+
+      <!-- Personal Bag Import & Analyzer -->
+      <div class="glass rounded-2xl p-5 space-y-4 border border-sky-500/20">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">🎒 Kendi Pokémon Çantanı İçe Aktar ve Analiz Et</h2>
+            <p class="text-xs text-slate-400">Veriler yalnızca tarayıcında saklanır. CSV dosyası yükleyebilir, JSON dışa aktarabilir veya manuel ekleyebilirsin.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer transition">
+              CSV / JSON Yükle
+              <input type="file" id="bag-file-input" accept=".csv,.json" onchange="handleBagFile(event)" class="hidden">
+            </label>
+            <button onclick="loadSampleBag()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700 transition">Örnek Çanta Doldur</button>
+            <button onclick="exportBagJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700 transition">JSON Dışa Aktar</button>
+            <button onclick="clearBag()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold border border-rose-500/30 transition">Çantayı Temizle</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <select id="bag-poke-select" class="col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs"></select>
+          <input type="number" id="bag-cp" placeholder="CP" value="2850" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs">
+          <input type="number" id="bag-iv" placeholder="IV %" min="0" max="100" value="93" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs">
+          <input type="number" id="bag-lvl" placeholder="Seviye" min="1" max="50" value="35" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs">
+          <button onclick="addManualToBag()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs transition">+ Çantaya Ekle</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+          <div id="bag-summary" class="text-xs text-slate-300 font-semibold">Çantada kayıtlı Pokémon yok.</div>
+          <div class="flex gap-2">
+            <select id="bag-filter-type" onchange="renderBagAnalysis()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="all">En İyi Tür / Tümü</option>
+            </select>
+            <select id="bag-sort" onchange="renderBagAnalysis()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="iv">Sırala: En Yüksek IV</option>
+              <option value="cp">Sırala: En Yüksek CP</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bag-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Goals -->
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold">🎯 Kişisel Hedef Listesi</h2>
+            <p class="text-xs text-slate-400">Evriltmek veya güçlendirmek istediğin Pokémonları tek ekranda takip et.</p>
+          </div>
+          <div class="flex gap-2">
+            <select id="goal-poke" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm"></select>
+            <input type="number" id="goal-candy" placeholder="Gereken Şeker" class="w-28 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" value="100">
+            <button onclick="addGoal()" class="px-4 py-2 bg-rose-500 rounded-xl text-sm font-bold hover:bg-rose-400 transition">Ekle</button>
+          </div>
+        </div>
+        <div id="goal-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Collection Counters -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass rounded-2xl p-5 text-center">
+          <p class="text-xs text-slate-400 uppercase font-bold">Yakalanan</p>
+          <h3 id="trk-caught" class="text-4xl font-extrabold text-emerald-400 mt-2">0</h3>
+        </div>
+        <div class="glass rounded-2xl p-5 text-center">
+          <p class="text-xs text-slate-400 uppercase font-bold">Shiny Koleksiyonu</p>
+          <h3 id="trk-shiny" class="text-4xl font-extrabold text-amber-400 mt-2">0</h3>
+        </div>
+        <div class="glass rounded-2xl p-5 text-center">
+          <p class="text-xs text-slate-400 uppercase font-bold">Lucky Koleksiyonu</p>
+          <h3 id="trk-lucky" class="text-4xl font-extrabold text-orange-400 mt-2">0</h3>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MINI GAMES ==================== -->
+    <section id="tab-games" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <div class="glass rounded-2xl p-6 text-center space-y-4">
+          <h2 class="text-xl font-bold">❓ Bu Pokémon Kim?</h2>
+          <div class="w-48 h-48 mx-auto bg-slate-900/90 rounded-full flex items-center justify-center border-4 border-slate-800 shadow-inner">
+            <img id="wtp-img" src="" class="w-36 h-36 object-contain silhouette">
+          </div>
+          <div id="wtp-options" class="grid grid-cols-2 gap-2"></div>
+          <p id="wtp-feedback" class="text-sm font-bold h-5"></p>
+          <div class="flex justify-between items-center text-xs text-slate-400 pt-2 border-t border-slate-800">
+            <span>Skor: <strong id="wtp-score" class="text-white">0</strong></span>
+            <button onclick="nextWTP()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-white font-semibold">Sonraki Soru</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 text-center space-y-4 flex flex-col justify-between">
+          <div>
+            <h2 class="text-xl font-bold">⚡ Tür Bilgi Yarışması</h2>
+            <p class="text-xs text-slate-400 mt-1">Hangi tür hangisine 2x üstün?</p>
+          </div>
+          <div class="bg-slate-900/90 rounded-2xl p-6 border border-slate-800">
+            <span id="tq-question" class="text-lg font-extrabold">Ateş türü kime üstündür?</span>
+          </div>
+          <div id="tq-options" class="grid grid-cols-2 gap-2"></div>
+          <p id="tq-feedback" class="text-sm font-bold h-5"></p>
+          <div class="flex justify-between items-center text-xs text-slate-400 pt-2 border-t border-slate-800">
+            <span>Skor: <strong id="tq-score" class="text-white">0</strong></span>
+            <button onclick="nextTypeQuiz()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-white font-semibold">Yeni Soru</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-2xl w-full rounded-2xl overflow-hidden border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div id="modal-body" class="p-6 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-3xl w-full rounded-2xl p-6 border border-slate-700 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold">⚖️ Pokémon Karşılaştırma</h2>
+        <button onclick="closeCompareModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <select id="cmp-1" onchange="renderCompare()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm"></select>
+        <select id="cmp-2" onchange="renderCompare()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm"></select>
+      </div>
+      <div id="cmp-result" class="grid grid-cols-2 gap-4 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Canvas for Share Card -->
+  <canvas id="share-canvas" width="800" height="450" class="hidden"></canvas>
+
+  <script>
+    const TYPE_COLORS = {
+      fire: "#f97316", water: "#38bdf8", grass: "#22c55e", electric: "#eab308",
+      ice: "#67e8f9", fighting: "#ef4444", poison: "#a855f7", ground: "#d97706",
+      flying: "#818cf8", psychic: "#ec4899", bug: "#84cc16", rock: "#a8a29e",
+      ghost: "#6366f1", dragon: "#7c3aed", dark: "#475569", steel: "#94a3b8",
+      fairy: "#f472b6", normal: "#cbd5e1"
+    };
+
+    const TYPE_TR = {
+      fire: "Ateş", water: "Su", grass: "Çimen", electric: "Elektrik", ice: "Buz",
+      fighting: "Dövüş", poison: "Zehir", ground: "Toprak", flying: "Uçan",
+      psychic: "Psişik", bug: "Böcek", rock: "Kaya", ghost: "Hayalet",
+      dragon: "Ejderha", dark: "Karanlık", steel: "Çelik", fairy: "Peri", normal: "Normal"
+    };
+
+    const TYPE_STRONG = {
+      fire: ["grass", "ice", "bug", "steel"], water: ["fire", "ground", "rock"],
+      grass: ["water", "ground", "rock"], electric: ["water", "flying"],
+      ice: ["grass", "ground", "flying", "dragon"], fighting: ["normal", "ice", "rock", "dark", "steel"],
+      poison: ["grass", "fairy"], ground: ["fire", "electric", "poison", "rock", "steel"],
+      flying: ["grass", "fighting", "bug"], psychic: ["fighting", "poison"],
+      bug: ["grass", "psychic", "dark"], rock: ["fire", "ice", "flying", "bug"],
+      ghost: ["psychic", "ghost"], dragon: ["dragon"], dark: ["psychic", "ghost"],
+      steel: ["ice", "rock", "fairy"], fairy: ["fighting", "dragon", "dark"], normal: []
+    };
+
+    const TYPE_WEAKNESS = {
+      fire: ["water", "ground", "rock"], water: ["electric", "grass"], grass: ["fire", "ice", "poison", "flying", "bug"],
+      electric: ["ground"], ice: ["fire", "fighting", "rock", "steel"], fighting: ["flying", "psychic", "fairy"],
+      poison: ["ground", "psychic"], ground: ["water", "grass", "ice"], flying: ["electric", "ice", "rock"],
+      psychic: ["bug", "ghost", "dark"], bug: ["fire", "flying", "rock"], rock: ["water", "grass", "fighting", "ground", "steel"],
+      ghost: ["ghost", "dark"], dragon: ["ice", "dragon", "fairy"], dark: ["fighting", "bug", "fairy"],
+      steel: ["fire", "fighting", "ground"], fairy: ["poison", "steel"], normal: ["fighting"]
+    };
+
+    // Core curated Pokémon list with offline moves & evolution info
+    let POKEMONS = [
+      { id: 1, key: "bulbasaur", name: "Bulbasaur", trName: "Bulbasaur", form: "base", rarity: "normal", types: ["grass", "poison"], atk: 118, def: 111, sta: 128, maxCp: 1260, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png", fast: [{n:"Vine Whip", t:"grass", d:7}], charged: [{n:"Power Whip", t:"grass", d:90}], best: "Vine Whip + Power Whip", evoChain: [{id:1, name:"Bulbasaur"}, {id:2, name:"Ivysaur", cond:"25 Şeker"}, {id:3, name:"Venusaur", cond:"100 Şeker"}] },
+      { id: 3, key: "venusaur", name: "Venusaur", trName: "Venusaur", form: "base", rarity: "normal", types: ["grass", "poison"], atk: 198, def: 189, sta: 190, maxCp: 3075, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/3.png", fast: [{n:"Vine Whip", t:"grass", d:7}, {n:"Razor Leaf", t:"grass", d:13}], charged: [{n:"Frenzy Plant", t:"grass", d:100}, {n:"Sludge Bomb", t:"poison", d:80}], best: "Vine Whip + Frenzy Plant", evoChain: [{id:1, name:"Bulbasaur"}, {id:2, name:"Ivysaur", cond:"25 Şeker"}, {id:3, name:"Venusaur", cond:"100 Şeker"}] },
+      { id: 4, key: "charmander", name: "Charmander", trName: "Charmander", form: "base", rarity: "normal", types: ["fire"], atk: 116, def: 93, sta: 118, maxCp: 1108, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png", fast: [{n:"Ember", t:"fire", d:10}], charged: [{n:"Flamethrower", t:"fire", d:70}], best: "Ember + Flamethrower", evoChain: [{id:4, name:"Charmander"}, {id:5, name:"Charmeleon", cond:"25 Şeker"}, {id:6, name:"Charizard", cond:"100 Şeker"}] },
+      { id: 6, key: "charizard", name: "Charizard", trName: "Charizard", form: "base", rarity: "normal", types: ["fire", "flying"], atk: 223, def: 173, sta: 186, maxCp: 3266, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png", fast: [{n:"Fire Spin", t:"fire", d:14}, {n:"Air Slash", t:"flying", d:14}], charged: [{n:"Blast Burn", t:"fire", d:110}, {n:"Dragon Claw", t:"dragon", d:50}], best: "Fire Spin + Blast Burn", evoChain: [{id:4, name:"Charmander"}, {id:5, name:"Charmeleon", cond:"25 Şeker"}, {id:6, name:"Charizard", cond:"100 Şeker"}] },
+      { id: 10034, key: "mega-charizard-x", name: "Mega Charizard X", trName: "Mega Charizard X", form: "mega", rarity: "normal", types: ["fire", "dragon"], atk: 273, def: 213, sta: 186, maxCp: 4353, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10034.png", fast: [{n:"Fire Spin", t:"fire", d:14}, {n:"Dragon Breath", t:"dragon", d:6}], charged: [{n:"Blast Burn", t:"fire", d:110}, {n:"Dragon Claw", t:"dragon", d:50}], best: "Fire Spin + Blast Burn", evoChain: [{id:6, name:"Charizard"}, {id:10034, name:"Mega Charizard X", cond:"Mega Enerji"}] },
+      { id: 7, key: "squirtle", name: "Squirtle", trName: "Squirtle", form: "base", rarity: "normal", types: ["water"], atk: 94, def: 121, sta: 127, maxCp: 1069, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png", fast: [{n:"Bubble", t:"water", d:12}], charged: [{n:"Aqua Tail", t:"water", d:50}], best: "Bubble + Aqua Tail", evoChain: [{id:7, name:"Squirtle"}, {id:8, name:"Wartortle", cond:"25 Şeker"}, {id:9, name:"Blastoise", cond:"100 Şeker"}] },
+      { id: 9, key: "blastoise", name: "Blastoise", trName: "Blastoise", form: "base", rarity: "normal", types: ["water"], atk: 171, def: 207, sta: 188, maxCp: 2788, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/9.png", fast: [{n:"Water Gun", t:"water", d:5}, {n:"Bite", t:"dark", d:6}], charged: [{n:"Hydro Cannon", t:"water", d:90}, {n:"Ice Beam", t:"ice", d:90}], best: "Water Gun + Hydro Cannon", evoChain: [{id:7, name:"Squirtle"}, {id:8, name:"Wartortle", cond:"25 Şeker"}, {id:9, name:"Blastoise", cond:"100 Şeker"}] },
+      { id: 172, key: "pichu", name: "Pichu", trName: "Pichu", form: "base", rarity: "baby", types: ["electric"], atk: 77, def: 53, sta: 85, maxCp: 534, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/172.png", fast: [{n:"Thunder Shock", t:"electric", d:5}], charged: [{n:"Thunder Punch", t:"electric", d:45}], best: "Thunder Shock + Thunder Punch", evoChain: [{id:172, name:"Pichu"}, {id:25, name:"Pikachu", cond:"25 Şeker"}, {id:26, name:"Raichu", cond:"50 Şeker"}] },
+      { id: 25, key: "pikachu", name: "Pikachu", trName: "Pikachu", form: "base", rarity: "normal", types: ["electric"], atk: 112, def: 96, sta: 111, maxCp: 1060, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png", fast: [{n:"Thunder Shock", t:"electric", d:5}], charged: [{n:"Wild Charge", t:"electric", d:90}, {n:"Thunderbolt", t:"electric", d:80}], best: "Thunder Shock + Wild Charge", evoChain: [{id:172, name:"Pichu"}, {id:25, name:"Pikachu", cond:"25 Şeker"}, {id:26, name:"Raichu", cond:"50 Şeker"}] },
+      { id: 133, key: "eevee", name: "Eevee", trName: "Eevee", form: "base", rarity: "normal", types: ["normal"], atk: 104, def: 114, sta: 146, maxCp: 1210, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png", fast: [{n:"Quick Attack", t:"normal", d:8}], charged: [{n:"Last Resort", t:"normal", d:90}], best: "Quick Attack + Last Resort", evoChain: [{id:133, name:"Eevee"}, {id:134, name:"Vaporeon", cond:"25 Şeker / Su"}, {id:135, name:"Jolteon", cond:"25 Şeker / Elektrik"}, {id:136, name:"Flareon", cond:"25 Şeker / Ateş"}, {id:196, name:"Espeon", cond:"10km + Gündüz"}, {id:197, name:"Umbreon", cond:"10km + Gece"}, {id:470, name:"Leafeon", cond:"Yosun Yem"}, {id:471, name:"Glaceon", cond:"Buz Yem"}, {id:700, name:"Sylveon", cond:"70 Kalp"}] },
+      { id: 150, key: "mewtwo", name: "Mewtwo", trName: "Mewtwo", form: "base", rarity: "legendary", types: ["psychic"], atk: 300, def: 182, sta: 214, maxCp: 4724, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png", fast: [{n:"Psycho Cut", t:"psychic", d:5}, {n:"Confusion", t:"psychic", d:20}], charged: [{n:"Psystrike", t:"psychic", d:90}, {n:"Shadow Ball", t:"ghost", d:100}], best: "Confusion + Psystrike", evoChain: [{id:150, name:"Mewtwo"}] },
+      { id: 151, key: "mew", name: "Mew", trName: "Mew", form: "base", rarity: "mythical", types: ["psychic"], atk: 210, def: 210, sta: 225, maxCp: 3691, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png", fast: [{n:"Shadow Claw", t:"ghost", d:9}], charged: [{n:"Surf", t:"water", d:65}, {n:"Wild Charge", t:"electric", d:90}], best: "Shadow Claw + Wild Charge", evoChain: [{id:151, name:"Mew"}] },
+      { id: 94, key: "gengar", name: "Gengar", trName: "Gengar", form: "base", rarity: "normal", types: ["ghost", "poison"], atk: 261, def: 149, sta: 155, maxCp: 3254, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png", fast: [{n:"Shadow Claw", t:"ghost", d:9}, {n:"Lick", t:"ghost", d:5}], charged: [{n:"Shadow Ball", t:"ghost", d:100}, {n:"Sludge Bomb", t:"poison", d:80}], best: "Shadow Claw + Shadow Ball", evoChain: [{id:92, name:"Gastly"}, {id:93, name:"Haunter", cond:"25 Şeker"}, {id:94, name:"Gengar", cond:"100 Şeker / Takas"}] },
+      { id: 10197, key: "gmax-gengar", name: "Gigantamax Gengar", trName: "Gigantamax Gengar", form: "gmax", rarity: "normal", types: ["ghost", "poison"], atk: 261, def: 149, sta: 155, maxCp: 3254, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10202.png", fast: [{n:"Shadow Claw", t:"ghost", d:9}], charged: [{n:"G-Max Terror", t:"ghost", d:140}], best: "Shadow Claw + G-Max Terror", evoChain: [{id:94, name:"Gengar"}, {id:10202, name:"G-Max Gengar", cond:"Max Savaş"}] },
+      { id: 10104, key: "alola-ninetales", name: "Alolan Ninetales", trName: "Alola Ninetales", form: "alola", rarity: "normal", types: ["ice", "fairy"], atk: 170, def: 193, sta: 177, maxCp: 2615, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10104.png", fast: [{n:"Powder Snow", t:"ice", d:6}, {n:"Charm", t:"fairy", d:20}], charged: [{n:"Weather Ball", t:"ice", d:55}, {n:"Dazzling Gleam", t:"fairy", d:100}], best: "Powder Snow + Weather Ball", evoChain: [{id:10103, name:"Alolan Vulpix"}, {id:10104, name:"Alolan Ninetales", cond:"50 Şeker"}] },
+      { id: 10162, key: "galar-ponyta", name: "Galarian Ponyta", trName: "Galar Ponyta", form: "galar", rarity: "normal", types: ["psychic"], atk: 170, def: 127, sta: 137, maxCp: 1920, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10162.png", fast: [{n:"Psycho Cut", t:"psychic", d:5}], charged: [{n:"Psybeam", t:"psychic", d:70}], best: "Psycho Cut + Psybeam", evoChain: [{id:10162, name:"Galarian Ponyta"}, {id:10163, name:"Galarian Rapidash", cond:"50 Şeker"}] },
+      { id: 10234, key: "hisui-growlithe", name: "Hisuian Growlithe", trName: "Hisui Growlithe", form: "hisui", rarity: "normal", types: ["fire", "rock"], atk: 141, def: 103, sta: 155, maxCp: 1450, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10229.png", fast: [{n:"Ember", t:"fire", d:10}], charged: [{n:"Rock Slide", t:"rock", d:80}], best: "Ember + Rock Slide", evoChain: [{id:10229, name:"Hisuian Growlithe"}, {id:10230, name:"Hisuian Arcanine", cond:"50 Şeker"}] },
+      { id: 10253, key: "paldea-wooper", name: "Paldean Wooper", trName: "Paldea Wooper", form: "paldea", rarity: "normal", types: ["poison", "ground"], atk: 75, def: 66, sta: 146, maxCp: 725, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10253.png", fast: [{n:"Mud Shot", t:"ground", d:5}], charged: [{n:"Poison Tail", t:"poison", d:50}], best: "Mud Shot + Poison Tail", evoChain: [{id:10253, name:"Paldean Wooper"}, {id:980, name:"Clodsire", cond:"50 Şeker"}] },
+      { id: 384, key: "rayquaza", name: "Rayquaza", trName: "Rayquaza", form: "base", rarity: "legendary", types: ["dragon", "flying"], atk: 284, def: 170, sta: 213, maxCp: 4336, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png", fast: [{n:"Dragon Tail", t:"dragon", d:15}, {n:"Air Slash", t:"flying", d:14}], charged: [{n:"Dragon Ascent", t:"flying", d:140}, {n:"Breaking Swipe", t:"dragon", d:50}], best: "Dragon Tail + Dragon Ascent", evoChain: [{id:384, name:"Rayquaza"}] },
+      { id: 448, key: "lucario", name: "Lucario", trName: "Lucario", form: "base", rarity: "normal", types: ["fighting", "steel"], atk: 236, def: 144, sta: 172, maxCp: 3056, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png", fast: [{n:"Force Palm", t:"fighting", d:13}, {n:"Counter", t:"fighting", d:12}], charged: [{n:"Aura Sphere", t:"fighting", d:90}, {n:"Shadow Ball", t:"ghost", d:100}], best: "Force Palm + Aura Sphere", evoChain: [{id:447, name:"Riolu"}, {id:448, name:"Lucario", cond:"50 Şeker"}] },
+      { id: 248, key: "tyranitar", name: "Tyranitar", trName: "Tyranitar", form: "base", rarity: "normal", types: ["rock", "dark"], atk: 251, def: 207, sta: 225, maxCp: 4335, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/248.png", fast: [{n:"Bite", t:"dark", d:6}, {n:"Smack Down", t:"rock", d:16}], charged: [{n:"Brutal Swing", t:"dark", d:65}, {n:"Stone Edge", t:"rock", d:100}], best: "Bite + Brutal Swing", evoChain: [{id:246, name:"Larvitar"}, {id:247, name:"Pupitar", cond:"25 Şeker"}, {id:248, name:"Tyranitar", cond:"100 Şeker"}] },
+      { id: 445, key: "garchomp", name: "Garchomp", trName: "Garchomp", form: "base", rarity: "normal", types: ["dragon", "ground"], atk: 261, def: 193, sta: 239, maxCp: 4479, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/445.png", fast: [{n:"Mud Shot", t:"ground", d:5}, {n:"Dragon Tail", t:"dragon", d:15}], charged: [{n:"Earth Power", t:"ground", d:100}, {n:"Outrage", t:"dragon", d:110}], best: "Mud Shot + Earth Power", evoChain: [{id:443, name:"Gible"}, {id:444, name:"Gabite", cond:"25 Şeker"}, {id:445, name:"Garchomp", cond:"100 Şeker"}] },
+      { id: 376, key: "metagross", name: "Metagross", trName: "Metagross", form: "base", rarity: "normal", types: ["steel", "psychic"], atk: 257, def: 228, sta: 190, maxCp: 4286, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png", fast: [{n:"Bullet Punch", t:"steel", d:9}], charged: [{n:"Meteor Mash", t:"steel", d:100}, {n:"Earthquake", t:"ground", d:140}], best: "Bullet Punch + Meteor Mash", evoChain: [{id:374, name:"Beldum"}, {id:375, name:"Metang", cond:"25 Şeker"}, {id:376, name:"Metagross", cond:"100 Şeker"}] },
+      { id: 282, key: "gardevoir", name: "Gardevoir", trName: "Gardevoir", form: "base", rarity: "normal", types: ["psychic", "fairy"], atk: 237, def: 195, sta: 169, maxCp: 3497, img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/282.png", fast: [{n:"Charm", t:"fairy", d:20}], charged: [{n:"Dazzling Gleam", t:"fairy", d:100}, {n:"Synchronoise", t:"psychic", d:80}], best: "Charm + Dazzling Gleam", evoChain: [{id:280, name:"Ralts"}, {id:281, name:"Kirlia", cond:"25 Şeker"}, {id:282, name:"Gardevoir", cond:"100 Şeker"}] }
+    ];
+
+    const RAIDS = [
+      { boss: "Mewtwo", tier: "5★ Raid", types: ["psychic"], counters: ["Tyranitar", "Gengar", "Rayquaza"], img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png" },
+      { boss: "Rayquaza", tier: "5★ Raid", types: ["dragon", "flying"], counters: ["Alolan Ninetales", "Gardevoir", "Tyranitar"], img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png" },
+      { boss: "Mega Charizard X", tier: "Mega Raid", types: ["fire", "dragon"], counters: ["Garchomp", "Tyranitar", "Rayquaza"], img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10034.png" }
+    ];
+
+    let lang = localStorage.getItem('pk_lang') || 'tr';
+    let userState = JSON.parse(localStorage.getItem('pk_state_v3') || '{"caught":[],"shiny":[],"lucky":[],"goals":[],"team":[],"bag":[]}');
+    let visibleCount = 48;
+    let evoCache = JSON.parse(localStorage.getItem('pk_evo_cache') || '{}');
+    let wtpScore = 0, tqScore = 0, currentWTP = null, currentTQ = null;
+
+    function saveState() {
+      localStorage.setItem('pk_state_v3', JSON.stringify(userState));
+      updateStats();
+    }
+
+    function cap(s) {
+      return s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ') : '';
+    }
+
+    function getIdFromUrl(url) {
+      const m = url.match(/\/(\d+)\/$/);
+      return m ? parseInt(m[1]) : 0;
+    }
+
+    // Load cached full list if user downloaded it before
+    const cachedFull = localStorage.getItem('pk_all_pokemon_v1');
+    if (cachedFull) {
+      try {
+        const parsed = JSON.parse(cachedFull);
+        if (Array.isArray(parsed) && parsed.length > POKEMONS.length) {
+          POKEMONS = parsed;
+        }
+      } catch (e) {}
+    }
+
+    async function loadAllFromPokeAPI() {
+      const btn = document.getElementById('load-all-btn');
+      const status = document.getElementById('api-status-text');
+      btn.disabled = true;
+      btn.textContent = "Yükleniyor...";
+      status.textContent = "PokéAPI üzerinden 1025 Pokémon indiriliyor...";
+      try {
+        const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+        const data = await res.json();
+        const existingMap = new Map(POKEMONS.map(p => [p.key, p]));
+        const merged = [...POKEMONS];
+
+        data.results.forEach(item => {
+          const id = getIdFromUrl(item.url);
+          const key = item.name;
+          if (!existingMap.has(key) && id > 0) {
+            merged.push({
+              id,
+              key,
+              name: cap(key),
+              trName: cap(key),
+              form: "base",
+              rarity: "normal",
+              types: [],
+              atk: 0, def: 0, sta: 0, maxCp: 0,
+              img: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`,
+              fast: [],
+              charged: [],
+              best: "Detayda yüklenecek",
+              isRemote: true
+            });
+          }
+        });
+
+        POKEMONS = merged.sort((a, b) => a.id - b.id);
+        try { localStorage.setItem('pk_all_pokemon_v1', JSON.stringify(POKEMONS)); } catch (e) {}
+        refreshSelectDropdowns();
+        resetAndRenderPokedex();
+        updateStats();
+        btn.textContent = "Tüm Liste Yüklü ✓";
+        status.textContent = `Toplam ${POKEMONS.length} Pokémon hazır! Herhangi bir karta tıklayarak türlerini, istatistiklerini ve tüm evrim zincirini (neye dönüştüğünü) görebilirsin.`;
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Tekrar Dene";
+        status.textContent = "Bağlantı hatası. İnternet bağlantını kontrol edip tekrar dene.";
+      }
+    }
+
+    function refreshSelectDropdowns() {
+      const selects = ['team-select', 'iv-poke', 'goal-poke', 'cmp-1', 'cmp-2', 'bag-poke-select'];
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        const cur = el.value;
+        el.innerHTML = POKEMONS.map(p => `<option value="${p.key}">#${p.id} ${p.trName}</option>`).join('');
+        if (cur) el.value = cur;
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('lang-btn').textContent = lang.toUpperCase();
+      initDropdowns();
+      initPOTD();
+      renderPokedex();
+      renderTeam();
+      renderRaids();
+      renderGoals();
+      renderBagAnalysis();
+      updateStats();
+      nextWTP();
+      nextTypeQuiz();
+      findCounters();
+      if (POKEMONS.length > 500) {
+        document.getElementById('load-all-btn').textContent = "Tüm Liste Yüklü ✓";
+        document.getElementById('api-status-text').textContent = `Toplam ${POKEMONS.length} Pokémon önbellekten yüklendi! Bir karta tıklayarak evrimlerini görebilirsin.`;
+      }
+    });
+
+    function initDropdowns() {
+      const types = Object.keys(TYPE_TR);
+      const filterType = document.getElementById('filter-type');
+      const counterType = document.getElementById('counter-type-select');
+      const bagType = document.getElementById('bag-filter-type');
+      types.forEach(t => {
+        filterType.innerHTML += `<option value="${t}">${TYPE_TR[t]} (${t})</option>`;
+        counterType.innerHTML += `<option value="${t}">${TYPE_TR[t]} (${t.toUpperCase()})</option>`;
+        bagType.innerHTML += `<option value="${t}">${TYPE_TR[t]}</option>`;
+      });
+      refreshSelectDropdowns();
+      document.getElementById('cmp-2').selectedIndex = Math.min(10, POKEMONS.length - 1);
+    }
+
+    function initPOTD() {
+      const dayIdx = new Date().getDate() % POKEMONS.length;
+      const p = POKEMONS[dayIdx];
+      document.getElementById('potd-img').src = p.img;
+      document.getElementById('potd-name').textContent = lang === 'tr' ? p.trName : p.name;
+      document.getElementById('potd-sub').textContent = p.maxCp ? `Max CP: ${p.maxCp} • En İyi Set: ${p.best}` : `#${p.id} • Detaylar & Evrim Zinciri için tıkla`;
+      window._potdKey = p.key;
+    }
+
+    function openPotdModal() { openDetailModal(window._potdKey); }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) { btn.classList.add('bg-rose-500', 'text-white'); btn.classList.remove('text-slate-300'); }
+        else { btn.classList.remove('bg-rose-500', 'text-white'); btn.classList.add('text-slate-300'); }
+      });
+      document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+        if (btn.dataset.tab === tab) { btn.classList.add('bg-rose-500', 'text-white'); btn.classList.remove('text-slate-300', 'bg-slate-800/50'); }
+        else { btn.classList.remove('bg-rose-500', 'text-white'); btn.classList.add('text-slate-300', 'bg-slate-800/50'); }
+      });
+      if (tab === 'battle') renderRaids();
+    }
+
+    function toggleLang() {
+      lang = lang === 'tr' ? 'en' : 'tr';
+      localStorage.setItem('pk_lang', lang);
+      document.getElementById('lang-btn').textContent = lang.toUpperCase();
+      initPOTD();
+      renderPokedex();
+    }
+
+    function getTypeBadge(t) {
+      const col = TYPE_COLORS[t] || '#64748b';
+      const label = lang === 'tr' ? (TYPE_TR[t] || t) : t;
+      return `<span class="type-badge text-slate-950" style="background:${col}">${label}</span>`;
+    }
+
+    function resetAndRenderPokedex() {
+      visibleCount = 48;
+      renderPokedex();
+    }
+
+    function loadMoreCards() {
+      visibleCount += 48;
+      renderPokedex();
+    }
+
+    function renderPokedex() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const fType = document.getElementById('filter-type').value;
+      const fRarity = document.getElementById('filter-rarity').value;
+      const fForm = document.getElementById('filter-form').value;
+
+      const list = POKEMONS.filter(p => {
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.trName.toLowerCase().includes(q) || String(p.id) === q;
+        const matchT = fType === 'all' || (p.types && p.types.includes(fType));
+        const matchR = fRarity === 'all' || p.rarity === fRarity;
+        const matchF = fForm === 'all' || p.form === fForm;
+        return matchQ && matchT && matchR && matchF;
+      });
+
+      const shown = list.slice(0, visibleCount);
+      const moreBtn = document.getElementById('load-more-btn');
+      if (list.length > visibleCount) {
+        moreBtn.classList.remove('hidden');
+        moreBtn.textContent = `Daha Fazla Göster (${shown.length} / ${list.length})`;
+      } else {
+        moreBtn.classList.add('hidden');
+      }
+
+      const grid = document.getElementById('pokedex-grid');
+      grid.innerHTML = shown.map(p => {
+        const isCaught = userState.caught.includes(p.key);
+        const isShiny = userState.shiny.includes(p.key);
+        const isLucky = userState.lucky.includes(p.key);
+        let rarityTag = '';
+        if (p.rarity === 'legendary') rarityTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">EFSANEVİ</span>';
+        if (p.rarity === 'mythical') rarityTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">MİTİK</span>';
+        if (p.rarity === 'baby') rarityTag = '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">BEBEK</span>';
+
+        const typesHtml = (p.types && p.types.length)
+          ? p.types.map(getTypeBadge).join('')
+          : '<span class="text-[10px] text-slate-500 font-semibold">Evrim & detay için tıkla</span>';
+
+        return `
+          <div class="glass rounded-2xl p-4 hover:border-rose-500/40 transition flex flex-col justify-between group">
+            <div class="cursor-pointer" onclick="openDetailModal('${p.key}')">
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-xs font-mono text-slate-400">#${p.id}</span>
+                <div class="flex gap-1">${rarityTag}</div>
+              </div>
+              <div class="h-32 flex items-center justify-center my-2 relative">
+                <img src="${p.img}" loading="lazy" alt="${p.name}" class="h-full object-contain group-hover:scale-105 transition drop-shadow-md">
+              </div>
+              <h3 class="font-bold text-lg leading-tight">${lang === 'tr' ? p.trName : p.name}</h3>
+              <div class="flex gap-1.5 mt-2 flex-wrap">${typesHtml}</div>
+              <p class="text-xs text-slate-400 mt-2">${p.maxCp ? `Max CP: <strong class="text-white">${p.maxCp}</strong>` : '🧬 Evrim zinciri mevcut'}</p>
+            </div>
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-800/80">
+              <button onclick="toggleTrack('caught', '${p.key}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${isCaught ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 hover:text-white'}">
+                ${isCaught ? '✓ Yakalandı' : 'Yakala'}
+              </button>
+              <div class="flex gap-1.5">
+                <button onclick="toggleTrack('shiny', '${p.key}')" title="Shiny" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs transition ${isShiny ? 'bg-amber-500/30 text-amber-300 border border-amber-400/40' : 'bg-slate-800 text-slate-500'}">✨</button>
+                <button onclick="toggleTrack('lucky', '${p.key}')" title="Lucky" class="w-7 h-7 rounded-lg flex items-center justify-center text-xs transition ${isLucky ? 'bg-orange-500/30 text-orange-300 border border-orange-400/40' : 'bg-slate-800 text-slate-500'}">🍀</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTrack(type, key) {
+      const idx = userState[type].indexOf(key);
+      if (idx > -1) userState[type].splice(idx, 1);
+      else userState[type].push(key);
+      saveState();
+      renderPokedex();
+    }
+
+    function updateStats() {
+      const total = POKEMONS.length;
+      const c = userState.caught.length;
+      const s = userState.shiny.length;
+      const l = userState.lucky.length;
+      const b = userState.bag.length;
+      const pct = total ? Math.round((c / total) * 100) : 0;
+      document.getElementById('progress-text').textContent = `${pct}% (${c}/${total})`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('stat-shiny').textContent = s;
+      document.getElementById('stat-lucky').textContent = l;
+      document.getElementById('stat-bag').textContent = b;
+      document.getElementById('trk-caught').textContent = c;
+      document.getElementById('trk-shiny').textContent = s;
+      document.getElementById('trk-lucky').textContent = l;
+    }
+
+    function randomPokemonModal() {
+      const p = POKEMONS[Math.floor(Math.random() * POKEMONS.length)];
+      openDetailModal(p.key);
+    }
+
+    // Parse PokéAPI evolution_chain recursively
+    function parseEvoChainNode(node, out = []) {
+      const id = getIdFromUrl(node.species.url);
+      let cond = '';
+      if (node.evolution_details && node.evolution_details.length > 0) {
+        const d = node.evolution_details[0];
+        if (d.min_level) cond = `Lv.${d.min_level}`;
+        else if (d.item) cond = cap(d.item.name);
+        else if (d.min_happiness) cond = `Mutluluk ${d.min_happiness}`;
+        else if (d.trigger && d.trigger.name === 'trade') cond = 'Takas';
+        else if (d.trigger) cond = cap(d.trigger.name);
+      }
+      out.push({ id, name: cap(node.species.name), key: node.species.name, cond });
+      if (node.evolves_to && node.evolves_to.length > 0) {
+        node.evolves_to.forEach(child => parseEvoChainNode(child, out));
+      }
+      return out;
+    }
+
+    function renderEvoHtml(chain) {
+      if (!chain || chain.length <= 1) {
+        return `<p class="text-xs text-slate-400">Bu Pokémon evrimleşmez (veya tek aşamalıdır).</p>`;
+      }
+      return `<div class="flex flex-wrap items-center gap-2">
+        ${chain.map((step, i) => `
+          ${i > 0 ? `<div class="flex flex-col items-center text-[10px] text-amber-400 font-bold"><span>➔</span><span>${step.cond || ''}</span></div>` : ''}
+          <div onclick="openDetailByIdOrKey(${step.id}, '${step.key || step.name.toLowerCase()}')" class="cursor-pointer bg-slate-950/80 hover:border-rose-500/60 border border-slate-800 rounded-xl p-2 text-center w-24 transition">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${step.id}.png" class="w-14 h-14 object-contain mx-auto">
+            <p class="text-[11px] font-bold truncate mt-1">${step.name}</p>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    function openDetailByIdOrKey(id, key) {
+      const found = POKEMONS.find(p => p.id === id || p.key === key);
+      if (found) {
+        openDetailModal(found.key);
+      } else {
+        const temp = { id, key, name: cap(key), trName: cap(key), form: "base", rarity: "normal", types: [], atk: 0, def: 0, sta: 0, maxCp: 0, img: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`, fast: [], charged: [], best: "Yükleniyor...", isRemote: true };
+        POKEMONS.push(temp);
+        openDetailModal(temp.key);
+      }
+    }
+
+    async function openDetailModal(key) {
+      const p = POKEMONS.find(x => x.key === key);
+      if (!p) return;
+      const modal = document.getElementById('detail-modal');
+      const body = document.getElementById('modal-body');
+      modal.classList.remove('hidden');
+
+      const draw = (evoList, loadingEvo = false) => {
+        body.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-xs font-mono text-slate-400">#${p.id} • Form: ${p.form.toUpperCase()}</span>
+              <h2 class="text-3xl font-extrabold">${lang === 'tr' ? p.trName : p.name}</h2>
+              <div class="flex gap-2 mt-2">${(p.types||[]).map(getTypeBadge).join('')}</div>
+            </div>
+            <button onclick="document.getElementById('detail-modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+            <img src="${p.img}" class="w-40 h-40 object-contain mx-auto drop-shadow-xl">
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between"><span>Max CP</span><strong class="text-amber-400">${p.maxCp || '-'}</strong></div>
+              <div class="flex justify-between"><span>Saldırı (ATK)</span><strong>${p.atk || '-'}</strong></div>
+              <div class="flex justify-between"><span>Savunma (DEF)</span><strong>${p.def || '-'}</strong></div>
+              <div class="flex justify-between"><span>Can (STA)</span><strong>${p.sta || '-'}</strong></div>
+            </div>
+          </div>
+
+          <div class="bg-indigo-500/10 border border-indigo-500/30 p-4 rounded-xl space-y-2">
+            <span class="text-xs font-bold text-indigo-300 uppercase">🧬 Evrim Zinciri (Evrimleşince Neye Dönüşür?)</span>
+            ${loadingEvo ? '<p class="text-xs text-slate-400">PokéAPI üzerinden evrim zinciri yükleniyor...</p>' : renderEvoHtml(evoList)}
+          </div>
+
+          <div class="space-y-3">
+            <div class="bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-xl">
+              <span class="text-xs font-bold text-emerald-400 uppercase">En İyi Hamle Seti</span>
+              <p class="font-bold text-base mt-0.5">${p.best || '-'}</p>
+            </div>
+            ${(p.fast && p.fast.length) || (p.charged && p.charged.length) ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">Hızlı Hamleler</h4>
+                ${(p.fast||[]).map(m => `<div class="flex justify-between text-xs py-1 border-b border-slate-800/50"><span>${m.n}</span><span class="text-rose-400 font-bold">${m.d} dmg</span></div>`).join('')}
+              </div>
+              <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+                <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">Şarj Hamleleri</h4>
+                ${(p.charged||[]).map(m => `<div class="flex justify-between text-xs py-1 border-b border-slate-800/50"><span>${m.n}</span><span class="text-amber-400 font-bold">${m.d} dmg</span></div>`).join('')}
+              </div>
+            </div>` : ''}
+          </div>
+        `;
+      };
+
+      const initialEvo = p.evoChain || evoCache[p.id];
+      draw(initialEvo, !initialEvo);
+
+      // Fetch live stats + evolution chain if missing
+      if (p.isRemote || !initialEvo) {
+        try {
+          if (p.isRemote || !p.types || p.types.length === 0) {
+            const pRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${p.id}`);
+            const pData = await pRes.json();
+            p.types = pData.types.map(t => t.type.name);
+            const atk = pData.stats.find(s => s.stat.name === 'attack')?.base_stat || 100;
+            const def = pData.stats.find(s => s.stat.name === 'defense')?.base_stat || 100;
+            const sta = pData.stats.find(s => s.stat.name === 'hp')?.base_stat || 100;
+            p.atk = Math.round(atk * 1.8);
+            p.def = Math.round(def * 1.8);
+            p.sta = Math.round(sta * 1.8);
+            p.maxCp = Math.round(((p.atk + 15) * Math.sqrt(p.def + 15) * Math.sqrt(p.sta + 15) * 0.62) / 10);
+            p.fast = pData.moves.slice(0, 2).map(m => ({ n: cap(m.move.name), t: p.types[0], d: 10 }));
+            p.charged = pData.moves.slice(2, 4).map(m => ({ n: cap(m.move.name), t: p.types[0], d: 80 }));
+            if (p.fast[0] && p.charged[0]) p.best = `${p.fast[0].n} + ${p.charged[0].n}`;
+            p.isRemote = false;
+          }
+
+          if (!initialEvo) {
+            const sRes = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${p.id}`);
+            const sData = await sRes.json();
+            if (sData.is_legendary) p.rarity = 'legendary';
+            else if (sData.is_mythical) p.rarity = 'mythical';
+            else if (sData.is_baby) p.rarity = 'baby';
+
+            const eRes = await fetch(sData.evolution_chain.url);
+            const eData = await eRes.json();
+            const parsedChain = parseEvoChainNode(eData.chain, []);
+            p.evoChain = parsedChain;
+            evoCache[p.id] = parsedChain;
+            try { localStorage.setItem('pk_evo_cache', JSON.stringify(evoCache)); } catch (e) {}
+          }
+          draw(p.evoChain || initialEvo, false);
+          renderPokedex();
+        } catch (err) {
+          draw(initialEvo || [], false);
+        }
+      }
+    }
+
+    function openCompareModal() {
+      document.getElementById('compare-modal').classList.remove('hidden');
+      renderCompare();
+    }
+    function closeCompareModal() {
+      document.getElementById('compare-modal').classList.add('hidden');
+    }
+    function renderCompare() {
+      const p1 = POKEMONS.find(x => x.key === document.getElementById('cmp-1').value);
+      const p2 = POKEMONS.find(x => x.key === document.getElementById('cmp-2').value);
+      document.getElementById('cmp-result').innerHTML = [p1, p2].map(p => `
+        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center space-y-2">
+          <img src="${p.img}" class="w-24 h-24 object-contain mx-auto">
+          <h3 class="font-bold">${p.trName}</h3>
+          <div class="text-xs space-y-1">
+            <div>Max CP: <strong>${p.maxCp || '-'}</strong></div>
+            <div>ATK: <strong>${p.atk || '-'}</strong></div>
+            <div>DEF: <strong>${p.def || '-'}</strong></div>
+            <div>STA: <strong>${p.sta || '-'}</strong></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToTeam() {
+      if (userState.team.length >= 6) return;
+      const k = document.getElementById('team-select').value;
+      userState.team.push(k);
+      saveState();
+      renderTeam();
+    }
+    function clearTeam() {
+      userState.team = [];
+      saveState();
+      renderTeam();
+    }
+    function renderTeam() {
+      const slots = document.getElementById('team-slots');
+      let html = '';
+      const weakCount = {};
+      userState.team.forEach((k, i) => {
+        const p = POKEMONS.find(x => x.key === k);
+        if (!p) return;
+        (p.types||[]).forEach(t => (TYPE_WEAKNESS[t] || []).forEach(w => weakCount[w] = (weakCount[w]||0)+1));
+        html += `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2 text-center relative">
+            <button onclick="userState.team.splice(${i},1);saveState();renderTeam()" class="absolute top-1 right-1.5 text-slate-500 hover:text-rose-400 text-xs">&times;</button>
+            <img src="${p.img}" class="w-12 h-12 object-contain mx-auto">
+            <p class="text-[11px] font-bold truncate">${p.name}</p>
+          </div>
+        `;
+      });
+      slots.innerHTML = html || '<p class="col-span-3 text-xs text-slate-500 text-center py-4">Henüz Pokémon seçilmedi.</p>';
+
+      const weakDiv = document.getElementById('team-weaknesses');
+      const entries = Object.entries(weakCount).sort((a,b)=>b[1]-a[1]);
+      if (entries.length === 0) {
+        weakDiv.innerHTML = 'Takıma Pokémon ekleyin...';
+      } else {
+        weakDiv.innerHTML = entries.map(([t, cnt]) => `
+          <span class="px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 font-semibold">
+            ${TYPE_TR[t]} (x${cnt} zayıf)
+          </span>
+        `).join('');
+      }
+    }
+
+    function findCounters() {
+      const targetType = document.getElementById('counter-type-select').value;
+      const weaknesses = TYPE_WEAKNESS[targetType] || [];
+      const good = POKEMONS.filter(p => p.types && p.types.some(t => weaknesses.includes(t))).sort((a,b) => (b.atk||0) - (a.atk||0)).slice(0, 6);
+      const res = document.getElementById('counter-results');
+      res.innerHTML = good.map(p => `
+        <div class="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+          <div class="flex items-center gap-3">
+            <img src="${p.img}" class="w-10 h-10 object-contain">
+            <div>
+              <p class="font-bold text-sm">${p.trName}</p>
+              <p class="text-[11px] text-emerald-400">Önerilen: ${p.best}</p>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-slate-400">ATK ${p.atk}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRaids() {
+      document.getElementById('raid-grid').innerHTML = RAIDS.map(r => {
+        const weakTypes = r.types.flatMap(t => TYPE_WEAKNESS[t] || []);
+        const bagMatches = userState.bag.filter(item => {
+          const base = POKEMONS.find(p => p.key === item.key);
+          return base && base.types && base.types.some(t => weakTypes.includes(t));
+        });
+        const matchText = bagMatches.length > 0
+          ? `<p class="text-[11px] text-sky-400 mt-1">Çantanda uygun: <strong>${bagMatches.length} Pokémon</strong></p>`
+          : '';
+        return `
+          <div class="bg-slate-900/80 rounded-2xl p-4 border border-slate-800 flex items-center gap-4">
+            <img src="${r.img}" class="w-16 h-16 object-contain">
+            <div>
+              <span class="text-[10px] font-bold text-rose-400 uppercase">${r.tier}</span>
+              <h3 class="font-bold text-base">${r.boss}</h3>
+              <p class="text-xs text-slate-400 mt-1">En İyi Karşılar: <strong class="text-emerald-400">${r.counters.join(', ')}</strong></p>
+              ${matchText}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function calcIV() {
+      const p = POKEMONS.find(x => x.key === document.getElementById('iv-poke').value);
+      const cp = parseInt(document.getElementById('iv-cp').value) || 0;
+      const baseMax = p.maxCp || 3000;
+      const ratio = Math.min(1, cp / baseMax);
+      const estIV = Math.max(20, Math.min(100, Math.round(ratio * 100)));
+      const box = document.getElementById('iv-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `<span class="text-slate-400">${p.name} Tahmini IV:</span> <strong class="text-xl text-emerald-400 ml-1">%${estIV}</strong>`;
+    }
+
+    function calcDust() {
+      const s = parseInt(document.getElementById('lvl-start').value);
+      const e = parseInt(document.getElementById('lvl-end').value);
+      const diff = Math.max(0, e - s);
+      const dust = diff * 11000;
+      const candy = diff * 12;
+      const box = document.getElementById('dust-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `Gereken: <strong class="text-amber-400">${dust.toLocaleString()} Toz</strong> • <strong class="text-rose-400">${candy} Şeker</strong>`;
+    }
+
+    function calcEvo() {
+      const have = parseInt(document.getElementById('evo-candy').value) || 0;
+      const cost = parseInt(document.getElementById('evo-cost').value) || 50;
+      const count = Math.floor(have / cost);
+      const rem = have % cost;
+      const box = document.getElementById('evo-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `<strong class="text-emerald-400 text-lg">${count} Pokémon</strong> evrilebilir! (${rem} şeker artar)`;
+    }
+
+    function calcBuddy() {
+      const km = parseFloat(document.getElementById('buddy-km').value) || 0;
+      let rate = parseFloat(document.getElementById('buddy-rate').value) || 5;
+      if (document.getElementById('buddy-poffin').checked) rate /= 2;
+      const candies = Math.floor(km / rate);
+      const box = document.getElementById('buddy-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `Tahmini Kazanç: <strong class="text-sky-400 text-lg">${candies} Şeker</strong>`;
+    }
+
+    function addManualToBag() {
+      const key = document.getElementById('bag-poke-select').value;
+      const cp = parseInt(document.getElementById('bag-cp').value) || 1000;
+      const iv = Math.max(0, Math.min(100, parseInt(document.getElementById('bag-iv').value) || 50));
+      const lvl = Math.max(1, Math.min(50, parseInt(document.getElementById('bag-lvl').value) || 20));
+      userState.bag.push({ key, cp, iv, lvl });
+      saveState();
+      renderBagAnalysis();
+    }
+
+    function loadSampleBag() {
+      userState.bag = [
+        { key: "mewtwo", cp: 3890, iv: 96, lvl: 40 },
+        { key: "rayquaza", cp: 3610, iv: 91, lvl: 38 },
+        { key: "garchomp", cp: 3420, iv: 98, lvl: 37 },
+        { key: "metagross", cp: 3315, iv: 89, lvl: 36 },
+        { key: "gardevoir", cp: 2740, iv: 93, lvl: 34 }
+      ];
+      saveState();
+      renderBagAnalysis();
+    }
+
+    function clearBag() {
+      userState.bag = [];
+      saveState();
+      renderBagAnalysis();
+    }
+
+    function exportBagJSON() {
+      const blob = new Blob([JSON.stringify(userState.bag, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "pokehub-cantam.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleBagFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result.trim();
+        try {
+          if (file.name.endsWith('.json') || text.startsWith('[')) {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) {
+              parsed.forEach(item => {
+                const match = POKEMONS.find(p => p.key === item.key || p.name.toLowerCase() === String(item.name || '').toLowerCase());
+                if (match) {
+                  userState.bag.push({ key: match.key, cp: parseInt(item.cp) || 1500, iv: Math.max(0, Math.min(100, parseInt(item.iv) || 75)), lvl: parseInt(item.lvl || item.level) || 25 });
+                }
+              });
+            }
+          } else {
+            const lines = text.split(/\r?\n/).filter(Boolean);
+            lines.forEach(line => {
+              const parts = line.split(',').map(s => s.trim());
+              if (parts.length < 2) return;
+              const match = POKEMONS.find(p => p.key === parts[0].toLowerCase() || p.name.toLowerCase() === parts[0].toLowerCase() || p.trName.toLowerCase() === parts[0].toLowerCase());
+              if (match) {
+                userState.bag.push({ key: match.key, cp: parseInt(parts[1]) || 1500, iv: Math.max(0, Math.min(100, parseInt(parts[2]) || 80)), lvl: parseInt(parts[3]) || 30 });
+              }
+            });
+          }
+          saveState();
+          renderBagAnalysis();
+        } catch (err) {}
+      };
+      reader.readAsText(file);
+    }
+
+    function renderBagAnalysis() {
+      const fType = document.getElementById('bag-filter-type').value;
+      const sortBy = document.getElementById('bag-sort').value;
+      const summary = document.getElementById('bag-summary');
+      const listEl = document.getElementById('bag-list');
+
+      if (!userState.bag.length) {
+        summary.textContent = "Çantada kayıtlı Pokémon yok. Yukarıdan ekleyebilir veya örnek çantayı yükleyebilirsin.";
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const avgIv = Math.round(userState.bag.reduce((acc, x) => acc + x.iv, 0) / userState.bag.length);
+      const top90 = userState.bag.filter(x => x.iv >= 90).length;
+      summary.textContent = `Toplam ${userState.bag.length} Pokémon • Ortalama IV: %${avgIv} • %90+ IV: ${top90} adet`;
+
+      let filtered = userState.bag.map((item, idx) => ({ item, idx, base: POKEMONS.find(p => p.key === item.key) })).filter(x => x.base);
+      if (fType !== 'all') filtered = filtered.filter(x => x.base.types && x.base.types.includes(fType));
+      filtered.sort((a, b) => sortBy === 'cp' ? b.item.cp - a.item.cp : b.item.iv - a.item.iv);
+
+      listEl.innerHTML = filtered.map(({ item, idx, base }) => {
+        const to40Dust = Math.max(0, 40 - item.lvl) * 11000;
+        return `
+          <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="${base.img}" class="w-12 h-12 object-contain">
+              <div>
+                <p class="font-bold text-sm">${base.trName}</p>
+                <p class="text-xs text-slate-400">CP <strong class="text-white">${item.cp}</strong> • IV <strong class="text-emerald-400">%${item.iv}</strong> • Lv.${item.lvl}</p>
+                <p class="text-[11px] text-amber-400/90 mt-0.5">Lv.40 için ~${to40Dust.toLocaleString()} Toz</p>
+              </div>
+            </div>
+            <button onclick="userState.bag.splice(${idx},1);saveState();renderBagAnalysis()" class="text-xs text-rose-400 hover:underline">Sil</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addGoal() {
+      const k = document.getElementById('goal-poke').value;
+      const c = parseInt(document.getElementById('goal-candy').value) || 100;
+      userState.goals.push({ key: k, candy: c });
+      saveState();
+      renderGoals();
+    }
+    function renderGoals() {
+      const div = document.getElementById('goal-list');
+      div.innerHTML = userState.goals.map((g, i) => {
+        const p = POKEMONS.find(x => x.key === g.key);
+        if (!p) return '';
+        return `
+          <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img src="${p.img}" class="w-10 h-10 object-contain">
+              <div>
+                <p class="font-bold text-sm">${p.trName}</p>
+                <p class="text-xs text-amber-400">Hedef: ${g.candy} Şeker</p>
+              </div>
+            </div>
+            <button onclick="userState.goals.splice(${i},1);saveState();renderGoals()" class="text-xs text-rose-400 hover:underline">Sil</button>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-slate-500">Henüz hedef eklemedin.</p>';
+    }
+
+    function nextWTP() {
+      const p = POKEMONS[Math.floor(Math.random() * POKEMONS.length)];
+      currentWTP = p;
+      const img = document.getElementById('wtp-img');
+      img.src = p.img;
+      img.className = 'w-36 h-36 object-contain silhouette';
+      document.getElementById('wtp-feedback').textContent = '';
+
+      let opts = [p];
+      while (opts.length < 4 && POKEMONS.length >= 4) {
+        const r = POKEMONS[Math.floor(Math.random() * POKEMONS.length)];
+        if (!opts.some(x => x.key === r.key)) opts.push(r);
+      }
+      opts.sort(() => Math.random() - 0.5);
+
+      document.getElementById('wtp-options').innerHTML = opts.map(o => `
+        <button onclick="guessWTP('${o.key}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs transition">${o.name}</button>
+      `).join('');
+    }
+    function guessWTP(key) {
+      document.getElementById('wtp-img').classList.add('silhouette-reveal');
+      const fb = document.getElementById('wtp-feedback');
+      if (key === currentWTP.key) {
+        wtpScore++;
+        document.getElementById('wtp-score').textContent = wtpScore;
+        fb.textContent = `Doğru! Bu ${currentWTP.name}!`;
+        fb.className = 'text-sm font-bold text-emerald-400 h-5';
+      } else {
+        fb.textContent = `Yanlış! Doğru cevap ${currentWTP.name} idi.`;
+        fb.className = 'text-sm font-bold text-rose-400 h-5';
+      }
+    }
+
+    function nextTypeQuiz() {
+      const types = Object.keys(TYPE_STRONG).filter(t => TYPE_STRONG[t].length > 0);
+      const atk = types[Math.floor(Math.random() * types.length)];
+      const correct = TYPE_STRONG[atk][0];
+      currentTQ = correct;
+      document.getElementById('tq-question').textContent = `${TYPE_TR[atk]} türü kime 2x üstündür?`;
+      document.getElementById('tq-feedback').textContent = '';
+
+      let opts = [correct];
+      const allT = Object.keys(TYPE_TR);
+      while (opts.length < 4) {
+        const r = allT[Math.floor(Math.random() * allT.length)];
+        if (!opts.includes(r) && !TYPE_STRONG[atk].includes(r)) opts.push(r);
+      }
+      opts.sort(() => Math.random() - 0.5);
+
+      document.getElementById('tq-options').innerHTML = opts.map(o => `
+        <button onclick="guessTQ('${o}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs transition">${TYPE_TR[o]}</button>
+      `).join('');
+    }
+    function guessTQ(t) {
+      const fb = document.getElementById('tq-feedback');
+      if (t === currentTQ) {
+        tqScore++;
+        document.getElementById('tq-score').textContent = tqScore;
+        fb.textContent = 'Doğru cevap!';
+        fb.className = 'text-sm font-bold text-emerald-400 h-5';
+      } else {
+        fb.textContent = `Yanlış! Doğru cevap: ${TYPE_TR[currentTQ]}`;
+        fb.className = 'text-sm font-bold text-rose-400 h-5';
+      }
+    }
+
+    function downloadTeamCard() {
+      const canvas = document.getElementById('share-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText('PokéHub PRO - Takım Kartı', 40, 60);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '18px sans-serif';
+      const names = userState.team.map(k => (POKEMONS.find(x=>x.key===k)||{}).name || k);
+      ctx.fillText(`Seçili Takım (${names.length} Pokémon):`, 40, 110);
+
+      names.forEach((n, i) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(40, 140 + (i * 45), 720, 36);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(`${i+1}. ${n}`, 60, 165 + (i * 45));
+      });
+
+      const link = document.createElement('a');
+      link.download = 'pokehub-takimim.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+  </script>
+</body>
+</html>
